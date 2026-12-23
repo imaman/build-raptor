@@ -1,6 +1,7 @@
 import { BuildFailedError } from 'build-failed-error'
 import { BuildRunId } from 'build-run-id'
 import { PathInRepo, RepoRoot } from 'core-types'
+import { randomUUID } from 'crypto'
 import * as fs from 'fs'
 import * as JsoncParser from 'jsonc-parser'
 import { createDefaultLogger, Criticality, Logger } from 'logger'
@@ -9,7 +10,6 @@ import * as path from 'path'
 import { RepoProtocol } from 'repo-protocol'
 import * as Tmp from 'tmp-promise'
 import * as util from 'util'
-import * as uuid from 'uuid'
 import { z } from 'zod'
 
 import { Breakdown } from './breakdown.js'
@@ -127,7 +127,7 @@ export class EngineBootstrapper {
   }
 
   private newBuildRunId() {
-    return BuildRunId(uuid.v4())
+    return BuildRunId(randomUUID())
   }
 
   getConfigFileExample() {
