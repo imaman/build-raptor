@@ -4617,10 +4617,10 @@ minizlib@^3.1.0:
   dependencies:
     minipass "^7.1.2"
 
-monocrate@0.17.0:
-  version "0.17.0"
-  resolved "https://registry.yarnpkg.com/monocrate/-/monocrate-0.17.0.tgz#1bbbcdfbb78b6a88462cb11bf67ade4ba20b3f73"
-  integrity sha512-81LcaagIQxf50hsNtaZ7QGFnnezo0yytj3JsonacugWMX9nY8lLBMxoILnQxj3J3byXk6O+pyZkcD5DzH8brvQ==
+monodrop@0.18.0:
+  version "0.18.0"
+  resolved "https://registry.yarnpkg.com/monodrop/-/monodrop-0.18.0.tgz#74b4d886d0b6d8dbf9d49162020b774418d781a0"
+  integrity sha512-HDGsso1v4hLmfjJWQQlj5+XUjCPcyYTeOCGMJtHjonI9ehDiPLg4SHHO5TB42177th3R2Kt6o1bG3E8IETtbxw==
   dependencies:
     esbuild "^0.24.0"
     resolve.exports "^2.0.3"
