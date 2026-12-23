@@ -77,6 +77,23 @@ describe('yarn-repo-protocol', () => {
       )
     })
   })
+  describe('config validation', () => {
+    test('errors specify the full path (from the root of the config file) of the offending attribute', async () => {
+      const d = await makeFolder({
+        'package.json': { workspaces: ['modules/*'], private: true },
+        'modules/a/package.json': { name: 'a', version: '1.0.0' },
+      })
+
+      const init = async (config: unknown) => await newYarnRepoProtocol().initialize(d, p, out, config)
+      await expect(init({ uberBuild: 'x' })).rejects.toThrow(/^bad config\nAttribute: "repoProtocol.uberBuild": /)
+      await expect(init({ additionalJestEnvVars: { FOO: 1 } })).rejects.toThrow(
+        /^bad config\nAttribute: "repoProtocol.additionalJestEnvVars.FOO": /,
+      )
+      await expect(init({ noSuchAttribute: 1 })).rejects.toThrow(
+        /^bad config\nAttribute: "repoProtocol": .*noSuchAttribute/,
+      )
+    })
+  })
   describe('computePackingPackageJson', () => {
     const getPackingDeps = async (yrp: YarnRepoProtocol, uid: UnitId) => {
       const obj = await yrp.computePackingPackageJson(uid)

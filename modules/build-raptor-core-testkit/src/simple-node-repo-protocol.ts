@@ -17,7 +17,7 @@ export class SimpleNodeRepoProtocol implements RepoProtocol {
     private readonly catalog?: { tasks: TaskInfo[] },
   ) {}
 
-  getConfigSchema(): z.AnyZodObject {
+  getConfigSchema(): z.ZodObject {
     return z.object({})
   }
 

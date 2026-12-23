@@ -17,6 +17,6 @@
     "preset": "../../jest.preset.cjs"
   },
   "dependencies": {
-    "zod": "^3.21.4"
+    "zod": "^4.3.5"
   }
 }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { examplifyZod, ExamplifyZodOptions } from '../src/examplify-zod.js'
 
-const runExamplify = (input: z.ZodTypeAny, options?: ExamplifyZodOptions) => {
+const runExamplify = (input: z.ZodType, options?: ExamplifyZodOptions) => {
   const example = examplifyZod(input, options)
   const errors: JsoncParser.ParseError[] = []
   JsoncParser.parse(example, errors, { allowEmptyContent: true, allowTrailingComma: true, disallowComments: false })
@@ -82,6 +82,10 @@ describe('examplify-zod', () => {
         runExamplify(z.object({ alpha: z.string() }), { commentAlsoOutermostBraces: true, commentIndentation: 0 }),
       ).toEqual([`// {`, `//   "alpha": "",`, `// }`])
     })
+  })
+  test('discriminated unions are rendered as an unsupported type', () => {
+    const u = z.discriminatedUnion('tag', [z.object({ tag: z.literal('a') }), z.object({ tag: z.literal('b') })])
+    expect(runExamplify(z.object({ u }), { comment: false })).toEqual([`{`, `  "u": null,`, `}`])
   })
   test('nested objects', () => {
     expect(
@@ -166,6 +170,13 @@ describe('examplify-zod', () => {
         `  // },`,
         `}`,
       ])
+    })
+    test('are taken from the wrapped schema if .describe() was called before .optional(), .nullable(), or .default()', () => {
+      const s = z.string().describe('lorem ipsum')
+      const expected = [`{`, `  // lorem ipsum`, `  // "s": "",`, `}`]
+      expect(runExamplify(z.object({ s: s.optional() }))).toEqual(expected)
+      expect(runExamplify(z.object({ s: s.nullable() }))).toEqual(expected)
+      expect(runExamplify(z.object({ s: s.default('') }))).toEqual(expected)
     })
     test('descriptions are always commented out', () => {
       expect(runExamplify(z.object({ s: z.string().describe('lorem ipsum') }), { comment: false })).toEqual([
