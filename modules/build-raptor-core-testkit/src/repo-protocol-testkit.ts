@@ -215,7 +215,7 @@ class RepoProtocolImpl implements RepoProtocol {
     this.rootDir = rootDir
   }
 
-  getConfigSchema(): z.AnyZodObject {
+  getConfigSchema(): z.ZodObject {
     return z.object({})
   }
 

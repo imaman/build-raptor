@@ -4,18 +4,19 @@ import {
   ZodArray,
   ZodBoolean,
   ZodDefault,
+  ZodDiscriminatedUnion,
   ZodNullable,
   ZodNumber,
   ZodObject,
   ZodOptional,
   ZodString,
-  ZodTypeAny,
+  ZodType,
   ZodUnion,
 } from 'zod'
 
 type ZodTypeName = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'union' | 'unknown'
 
-function getZodTypeName(schema: ZodTypeAny): ZodTypeName {
+function getZodTypeName(schema: ZodType): ZodTypeName {
   if (schema instanceof ZodString) {
     return 'string'
   }
@@ -31,35 +32,36 @@ function getZodTypeName(schema: ZodTypeAny): ZodTypeName {
   if (schema instanceof ZodArray) {
     return 'array'
   }
-  if (schema instanceof ZodUnion) {
+  // Discriminated unions are not supported (in zod v4 they are also instances of ZodUnion)
+  if (schema instanceof ZodUnion && !(schema instanceof ZodDiscriminatedUnion)) {
     return 'union'
   }
   return 'unknown'
 }
 
-function unwrap(schema: ZodTypeAny): ZodTypeAny {
-  if (schema instanceof ZodOptional || schema instanceof ZodNullable) {
-    return unwrap(schema.unwrap())
+/**
+ * Removes a single optional/nullable/default wrapper. Returns undefined if the schema is not wrapped.
+ */
+function unwrapOnce(schema: ZodType): ZodType | undefined {
+  if (schema instanceof ZodOptional || schema instanceof ZodNullable || schema instanceof ZodDefault) {
+    // unwrap() is typed as returning the zod-core base type
+    return schema.unwrap() as ZodType // eslint-disable-line @typescript-eslint/consistent-type-assertions
   }
-  if (schema instanceof ZodDefault) {
-    return unwrap(schema.removeDefault())
-  }
-  return schema
+  return undefined
 }
 
-function getDescription(schema: ZodTypeAny): string | undefined {
+function unwrap(schema: ZodType): ZodType {
+  const inner = unwrapOnce(schema)
+  return inner ? unwrap(inner) : schema
+}
+
+function getDescription(schema: ZodType): string | undefined {
   if (schema.description) {
     return schema.description
   }
 
-  if (schema instanceof ZodOptional || schema instanceof ZodNullable) {
-    return getDescription(schema.unwrap())
-  }
-  if (schema instanceof ZodDefault) {
-    return getDescription(schema.removeDefault())
-  }
-
-  return undefined
+  const inner = unwrapOnce(schema)
+  return inner ? getDescription(inner) : undefined
 }
 
 type Reflected = { description: string | undefined; defaultValue: unknown } & (
@@ -68,7 +70,7 @@ type Reflected = { description: string | undefined; defaultValue: unknown } & (
   | { tag: 'object'; of: Partial<Record<string, Reflected>> }
 )
 
-function reflect(schema: z.ZodTypeAny): Reflected {
+function reflect(schema: z.ZodType): Reflected {
   const unwrapped = unwrap(schema)
   const typeName = getZodTypeName(unwrapped)
   const description = getDescription(schema)
@@ -94,7 +96,7 @@ function reflect(schema: z.ZodTypeAny): Reflected {
       throw new Error(`type name mismatch - expected: an array, got: ${options.constructor.name}`)
     }
 
-    const casted = options as z.ZodTypeAny[] // eslint-disable-line @typescript-eslint/consistent-type-assertions
+    const casted = options as z.ZodType[] // eslint-disable-line @typescript-eslint/consistent-type-assertions
     const mapped = casted.map(at => reflect(at))
     const d = schema instanceof ZodDefault ? schema.parse(undefined) : mapped[0].defaultValue
     return { tag: 'union', description, defaultValue: d }
@@ -109,7 +111,7 @@ function reflect(schema: z.ZodTypeAny): Reflected {
       Object.entries(unwrapped.shape).map(kv => {
         const k: string = kv[0]
         const v = kv[1]
-        return [k, reflect(v as z.ZodTypeAny)] // eslint-disable-line @typescript-eslint/consistent-type-assertions
+        return [k, reflect(v as z.ZodType)] // eslint-disable-line @typescript-eslint/consistent-type-assertions
       }),
     )
 
@@ -305,7 +307,7 @@ function format(r: Reflected, w: Writer, path: string[]) {
  * Unrecognized Zod types (enums, literals, records, tuples, intersections, etc.)
  * are rendered as the string `'unknown'` with a default value of `null`.
  */
-export function examplifyZod(input: z.ZodTypeAny, options: ExamplifyZodOptions = {}): string {
+export function examplifyZod(input: z.ZodType, options: ExamplifyZodOptions = {}): string {
   const r = reflect(input)
   const w = new Writer(0)
   format(r, w, [])

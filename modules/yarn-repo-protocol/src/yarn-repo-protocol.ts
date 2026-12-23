@@ -44,6 +44,7 @@ import { RerunList } from './rerun-list.js'
 import { YarnRepoProtocolConfig } from './yarn-repo-protocol-config.js'
 
 const yarnWorkspacesInfoSchema = z.record(
+  z.string(),
   z.object({
     location: z.string(),
     workspaceDependencies: z.string().array(),
@@ -156,13 +157,13 @@ export class YarnRepoProtocol implements RepoProtocol {
   }
 
   private parseConfig(untypedConfig: unknown | undefined) {
-    const parseResult = YarnRepoProtocolConfig.safeParse(untypedConfig ?? {}, { path: ['repoProtocol'] })
+    const parseResult = YarnRepoProtocolConfig.safeParse(untypedConfig ?? {})
     if (parseResult.success) {
       return parseResult.data
     }
 
-    const formattedIssues = parseResult.error.issues.map(at =>
-      at.path.length ? `Attribute: "${at.path.join('.')}": ${at.message}` : at.message,
+    const formattedIssues = parseResult.error.issues.map(
+      at => `Attribute: "${['repoProtocol', ...at.path].join('.')}": ${at.message}`,
     )
     throw new BuildFailedError(`bad config\n${formattedIssues.join('\n')}`)
   }

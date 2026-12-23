@@ -50,7 +50,7 @@ export interface RepoProtocol {
   getGraph(): Promise<Graph<UnitId>>
   getUnits(): Promise<UnitMetadata[]>
   getTasks(): Promise<TaskInfo[]>
-  getConfigSchema(): z.AnyZodObject
+  getConfigSchema(): z.ZodObject
   /**
    * Generates tsconfig.json files for all units based on their dependencies.
    * Can be called without full initialization.

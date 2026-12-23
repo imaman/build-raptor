@@ -49,7 +49,7 @@ export const Step = z.discriminatedUnion('step', [
     taskName: z.string(),
     fileName: z.string(),
     testPath: z.string().array(),
-    durationMillis: z.number().or(z.undefined()),
+    durationMillis: z.number().optional(),
     verdict: z.union([
       z.literal('TEST_PASSED'),
       z.literal('TEST_FAILED'),
@@ -112,7 +112,7 @@ export const Step = z.discriminatedUnion('step', [
     labels: z.string().array(),
     taskName: z.string(),
     unitId: z.string(),
-    taskKind: z.unknown(),
+    taskKind: z.unknown().optional(),
     fingerprint: z.string(),
     casAddress: z.string(),
     file: z.string(),
