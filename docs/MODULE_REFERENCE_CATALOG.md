@@ -411,14 +411,14 @@ export class BuildFailedError extends Error {
 
 ### 12. build-run-id
 
-**Purpose**: Unique identifier generation for build runs  
+**Purpose**: Branded type for unique identifiers of build runs  
 **Stability**: Stable  
-**Dependencies**: uuid  
+**Dependencies**: brand  
 **Side Effects**: None
 
 ```typescript
 export type BuildRunId = Brand<string, 'BuildRunId'>
-export const BuildRunId = (): BuildRunId => uuid.v4() as BuildRunId
+export function BuildRunId(input: string): BuildRunId
 ```
 
 ---
