@@ -4,7 +4,7 @@
   "fingerprintSeed": "1",
   "repoProtocol": {
     "compilerExecutable": "tsgo",
-    "install": "dormant",
+    "install": "off",
     "additionalJestEnvVars": {
       "NODE_OPTIONS": "--experimental-vm-modules"
     }

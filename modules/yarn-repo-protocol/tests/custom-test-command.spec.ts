@@ -101,7 +101,8 @@ describe('custom-test-command', () => {
         `import assert from 'node:assert/strict';`,
         ``,
         `test('a', () => {`,
-        `  assert.strictEqual("hello", "world");`,
+        // Long enough for all Node versions to print a diff (Node 22 prints short strings as: 'a' !== 'b')
+        `  assert.strictEqual("zxcvbnm", "qwerty");`,
         `});`,
       ].join('\n'),
       'tools/etc/testme': ['#!/bin/bash', '', 'cd $1', 'node --test --test-reporter spec dist/tests/a.spec.js'].join(
@@ -120,8 +121,8 @@ describe('custom-test-command', () => {
         '  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',
         '  + actual - expected',
         '  ',
-        "  + 'hello'",
-        "  - 'world'",
+        "  + 'zxcvbnm'",
+        "  - 'qwerty'",
       ]),
     )
   })

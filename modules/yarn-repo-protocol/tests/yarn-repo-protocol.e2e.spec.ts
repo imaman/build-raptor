@@ -1,7 +1,7 @@
 import { NopAssetPublisher } from 'build-raptor-core'
 import { Driver } from 'build-raptor-core-testkit'
 import { createNopLogger } from 'logger'
-import { failMe, InMemoryStorageClient } from 'misc'
+import { failMe, FolderifyRecipe, InMemoryStorageClient } from 'misc'
 
 import { YarnRepoProtocol } from '../src/yarn-repo-protocol.js'
 
@@ -294,6 +294,32 @@ describe('yarn-repo-protocol.e2e', () => {
     await fork.file('node_modules/.yarn-integrity').write('{"integrity": "abc"}')
     const run3 = await fork.run('OK', { taskKind: 'build' })
     expect(run3.executionTypeOf('a', 'build')).toEqual('CACHED')
+  })
+  test.each([['yarn.lock'], ['node_modules/.yarn-integrity']])('all tests are re-run when %s changes', async file => {
+    const driver = new Driver(testName(), { repoProtocol: newYarnRepoProtocol() })
+    const recipe: FolderifyRecipe = {
+      // tightFingerprints is needed because without it the fingerprint of the test task includes that of the build task,
+      // which already depends on this file
+      '.build-raptor.json': { tightFingerprints: true, repoProtocol: { install: 'off' } },
+      'package.json': { name: 'foo', private: true, workspaces: ['modules/*'] },
+      [file]: '# abc',
+      'modules/a/package.json': driver.packageJson('a'),
+      'modules/a/src/a.ts': `export function a() { }`,
+      'modules/a/tests/a.spec.ts': `test('a', () => { expect(1).toEqual(1) })`,
+    }
+
+    const fork = await driver.repo(recipe).fork()
+
+    const run1 = await fork.run('OK', { taskKind: 'test' })
+    expect(run1.executionTypeOf('a', 'test')).toEqual('EXECUTED')
+
+    await fork.file(file).write('# xyz')
+    const run2 = await fork.run('OK', { taskKind: 'test' })
+    expect(run2.executionTypeOf('a', 'test')).toEqual('EXECUTED')
+
+    await fork.file(file).write('# abc')
+    const run3 = await fork.run('OK', { taskKind: 'test' })
+    expect(run3.executionTypeOf('a', 'test')).toEqual('CACHED')
   })
   describe('custom build tasks', () => {
     test('are defined in the package.json file', async () => {

@@ -989,7 +989,7 @@ export class YarnRepoProtocol implements RepoProtocol {
       .traverseFrom(u.id)
       .filter(at => at !== u.id)
       .map(at => this.unitOf(at).pathInRepo)
-    const ret: TaskInfo = {
+    return {
       labels: ['build'],
       useCaching: this.state.config.cacheCompilationOutputs ?? true,
       taskName: TaskName(u.id, TaskKind('build')),
@@ -999,21 +999,24 @@ export class YarnRepoProtocol implements RepoProtocol {
         dir.expand(this.tests),
         dir.expand('package.json'),
         ...deps.map(d => d.expand(this.dist('s'))),
+        ...this.installedDepsInputs(),
       ],
       deps: this.depList(installTaskName),
     }
-
-    switchOn(this.getInstallFeatureToggle(), {
-      off: () => {
-        ret.inputs?.push(PathInRepo('yarn.lock'))
-        ret.inputs?.push(PathInRepo('node_modules/.yarn-integrity'))
-      },
-      dormant: () => {},
-      on: () => {},
-    })
-
-    return ret
   }
+
+  /**
+   * Inputs that capture the installed dependencies. Needed only when there is no install task: otherwise, tasks depend
+   * on the install task, which already has yarn.lock as an input.
+   */
+  private installedDepsInputs(): PathInRepo[] {
+    return switchOn(this.getInstallFeatureToggle(), {
+      off: () => [PathInRepo('yarn.lock'), PathInRepo('node_modules/.yarn-integrity')],
+      dormant: () => [],
+      on: () => [],
+    })
+  }
+
   private testTask(u: UnitMetadata): TaskInfo | undefined {
     const dir = u.pathInRepo
     const deps = this.state.graph
@@ -1032,6 +1035,7 @@ export class YarnRepoProtocol implements RepoProtocol {
         dir.expand(this.dist('t')),
         dir.expand('package.json'),
         ...deps.map(d => d.expand(this.dist('s'))),
+        ...this.installedDepsInputs(),
       ],
       deps: this.depList(installTaskName),
     }
